@@ -12,3 +12,8 @@ The API should evolve into a modular service boundary around CRM, package, itine
 - idempotent background job handling
 - request validation and authorization at the edge
 - OpenAPI publication for consumer teams
+
+## Delivery Guardrails
+
+- require pull requests for `dev`, `stage`, and `prod`
+- keep automated review and CI checks green before promotion
