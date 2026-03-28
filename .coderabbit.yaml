@@ -8,7 +8,13 @@ reviews:
   collapse_walkthrough: false
   auto_review:
     enabled: true
+    auto_incremental_review: true
+    auto_pause_after_reviewed_commits: 0
     drafts: false
+    base_branches:
+      - "dev"
+      - "stage"
+      - "prod"
 chat:
   auto_reply: true
 path_filters:

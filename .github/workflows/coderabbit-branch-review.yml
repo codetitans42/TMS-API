@@ -1,0 +1,64 @@
+name: CodeRabbit Branch Review
+
+on:
+  push:
+    branches:
+      - dev
+      - stage
+      - prod
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coderabbit-branch-review-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  branch-review:
+    name: coderabbit-branch-review
+    runs-on: ubuntu-latest
+    if: github.event.before != '0000000000000000000000000000000000000000'
+    env:
+      CODERABBIT_API_KEY: ${{ secrets.CODERABBIT_API_KEY }}
+    steps:
+      - name: Require CodeRabbit API key
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${CODERABBIT_API_KEY}" ]; then
+            echo "Missing CODERABBIT_API_KEY GitHub Actions secret."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install CodeRabbit CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://cli.coderabbit.ai/install.sh | sh
+
+          for dir in "$HOME/.local/bin" "$HOME/bin"; do
+            if [ -x "$dir/coderabbit" ]; then
+              echo "$dir" >> "$GITHUB_PATH"
+            fi
+          done
+
+          command -v coderabbit
+          coderabbit --version
+
+      - name: Authenticate CodeRabbit CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          coderabbit auth login --api-key "${CODERABBIT_API_KEY}"
+
+      - name: Review pushed changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          coderabbit review --plain --base-commit "${{ github.event.before }}"
