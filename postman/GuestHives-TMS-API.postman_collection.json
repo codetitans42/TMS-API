@@ -1,0 +1,483 @@
+{
+  "info": {
+    "name": "GuestHives TMS API (Production Ready)",
+    "_postman_id": "c38f5eee-3f6b-4f9d-8c3c-4ba85e1f2f6a",
+    "description": "Comprehensive Postman collection covering health, packages, leads, bookings, and itineraries endpoints with realistic payloads.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Get health check",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "health"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Packages",
+      "item": [
+        {
+          "name": "List packages",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/packages?status=ACTIVE",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "packages"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "ACTIVE"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get package by id",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/packages/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "packages",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create package",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"PKG-1234\",\n  \"title\": \"Bali Adventure\",\n  \"destination\": \"Bali\",\n  \"duration\": \"7D / 6N\",\n  \"type\": \"International\",\n  \"description\": \"Adults-only wellness stay\",\n  \"price\": 95000,\n  \"priceAdult\": 95000,\n  \"priceChild\": 65000,\n  \"groupMin\": 2,\n  \"groupMax\": 12,\n  \"seasonStartMonth\": 4,\n  \"seasonEndMonth\": 9,\n  \"inclusions\": [\"Return flights\", \"Breakfast\"],\n  \"exclusions\": [\"Visa\", \"Lunch\"],\n  \"addOns\": [{\"service\": \"Spa\", \"price\": 4500}],\n  \"coverImageUrl\": \"https://example.com/bali.jpg\",\n  \"status\": \"Active\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/packages",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "packages"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update package",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Bali Adventure Deluxe\",\n  \"status\": \"Active\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/packages/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "packages",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete package",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/api/packages/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "packages",
+                "1"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Leads",
+      "item": [
+        {
+          "name": "List leads",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/leads",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "leads"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get lead",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/leads/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "leads",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create lead",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ananya Patel\",\n  \"email\": \"ananya@example.com\",\n  \"phone\": \"9123456789\",\n  \"destination\": \"Goa\",\n  \"travelType\": \"Domestic\",\n  \"travelDate\": \"2025-12-20\",\n  \"travelers\": 3,\n  \"budget\": \"80000\",\n  \"leadSource\": \"Website\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/leads",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "leads"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update lead",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"In Progress\",\n  \"assignedTo\": 5\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/leads/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "leads",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete lead",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/api/leads/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "leads",
+                "1"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bookings",
+      "item": [
+        {
+          "name": "List bookings",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/bookings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get booking",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/bookings/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"guestName\": \"Ananya Patel\",\n  \"phone\": \"9123456789\",\n  \"destination\": \"Goa\",\n  \"members\": 3,\n  \"nationality\": \"Indian\",\n  \"startDate\": \"2025-12-20\",\n  \"endDate\": \"2025-12-25\",\n  \"budget\": \"120000\",\n  \"paymentMode\": \"Card\",\n  \"status\": \"Confirmed\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/bookings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update booking",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Active\",\n  \"paymentMode\": \"UPI\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/bookings/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete booking",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/api/bookings/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "1"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Itineraries",
+      "item": [
+        {
+          "name": "List itineraries",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/itineraries",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "itineraries"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get itinerary",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/itineraries/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "itineraries",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create itinerary",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Iceland Explorer\",\n  \"destination\": \"Iceland\",\n  \"duration\": \"6D / 5N\",\n  \"dateRange\": \"10 Apr - 15 Apr\",\n  \"idealFor\": \"Couples\",\n  \"category\": \"International\",\n  \"status\": \"Draft\",\n  \"days\": [\n    {\n      \"dayNumber\": 1,\n      \"label\": \"Arrival\",\n      \"sublabel\": \"Reykjavik\",\n      \"events\": [\n        {\n          \"eventType\": \"Transfer\",\n          \"name\": \"Airport pickup\",\n          \"amenities\": [\"Meet and greet\"]\n        }\n      ]\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/itineraries",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "itineraries"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update itinerary",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Published\",\n  \"days\": [\n    {\n      \"dayNumber\": 1,\n      \"label\": \"Reykjavik tour\",\n      \"sublabel\": \"City highlights\",\n      \"events\": []\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/itineraries/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "itineraries",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete itinerary",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/api/itineraries/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "itineraries",
+                "1"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:3001",
+      "type": "string"
+    }
+  ]
+}

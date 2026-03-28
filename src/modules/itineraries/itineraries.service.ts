@@ -1,5 +1,11 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
 
+import {
+  LocalDataService,
+  LocalItineraryDayRecord,
+  LocalItineraryEventRecord,
+  LocalItineraryRecord
+} from "../../local-data/local-data.service";
 import { PrismaService } from "../../prisma/prisma.service";
 import {
   formatEnumLabel,
@@ -17,9 +23,16 @@ import {
 
 @Injectable()
 export class ItinerariesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly localData: LocalDataService
+  ) {}
 
   async list(query: ListItinerariesQueryDto): Promise<unknown[]> {
+    if (!this.prisma.isAvailable()) {
+      return this.listLocal(query);
+    }
+
     const where: any = {};
     const search = query.search?.trim();
     const status = normalizeEnumValue(query.status);
@@ -72,6 +85,10 @@ export class ItinerariesService {
   }
 
   async get(id: number): Promise<unknown> {
+    if (!this.prisma.isAvailable()) {
+      return this.getLocal(id);
+    }
+
     const itinerary = await this.prisma.itinerary.findUniqueOrThrow({
       where: {
         id
@@ -83,6 +100,10 @@ export class ItinerariesService {
   }
 
   async create(dto: CreateItineraryDto): Promise<unknown> {
+    if (!this.prisma.isAvailable()) {
+      return this.createLocal(dto);
+    }
+
     const created = await this.prisma.itinerary.create({
       data: this.toPersistence(dto),
       include: this.includeRelations()
@@ -92,6 +113,10 @@ export class ItinerariesService {
   }
 
   async update(id: number, dto: UpdateItineraryDto): Promise<unknown> {
+    if (!this.prisma.isAvailable()) {
+      return this.updateLocal(id, dto);
+    }
+
     const data = this.toPersistence(dto);
 
     if (dto.days !== undefined) {
@@ -113,10 +138,209 @@ export class ItinerariesService {
   }
 
   async remove(id: number): Promise<void> {
+    if (!this.prisma.isAvailable()) {
+      await this.removeLocal(id);
+      return;
+    }
+
     await this.prisma.itinerary.delete({
       where: {
         id
       }
+    });
+  }
+
+  private async listLocal(query: ListItinerariesQueryDto): Promise<unknown[]> {
+    const search = query.search?.trim().toLowerCase();
+    const status = normalizeEnumValue(query.status);
+    const category = query.category?.trim().toLowerCase();
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 50;
+    const state = await this.localData.read();
+
+    return state.itineraries
+      .filter((item) => {
+        if (status && item.status !== status) {
+          return false;
+        }
+
+        if (category && item.category.toLowerCase() !== category) {
+          return false;
+        }
+
+        if (!search) {
+          return true;
+        }
+
+        return [item.title, item.destination, item.category].some((value) =>
+          value.toLowerCase().includes(search)
+        );
+      })
+      .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))
+      .slice((page - 1) * limit, page * limit)
+      .map((item) => this.mapItinerary(item));
+  }
+
+  private async getLocal(id: number): Promise<unknown> {
+    const state = await this.localData.read();
+    const item = state.itineraries.find((record) => record.id === id);
+
+    if (!item) {
+      throw new NotFoundException("The requested record does not exist.");
+    }
+
+    return this.mapItinerary(item);
+  }
+
+  private async createLocal(dto: CreateItineraryDto): Promise<unknown> {
+    return this.localData.mutate((state) => {
+      state.counters.itineraryId += 1;
+      const now = new Date().toISOString();
+      const created: LocalItineraryRecord = {
+        id: state.counters.itineraryId,
+        title: dto.title,
+        destination: dto.destination,
+        duration: dto.duration,
+        dateRange: dto.dateRange,
+        idealFor: dto.idealFor,
+        category: dto.category,
+        startDate: toDateValue(dto.startDate)?.toISOString() ?? null,
+        endDate: toDateValue(dto.endDate)?.toISOString() ?? null,
+        status: normalizeEnumValue(dto.status) ?? "DRAFT",
+        bookingId: dto.bookingId ?? null,
+        leadId: dto.leadId ?? null,
+        createdBy: dto.createdBy ?? null,
+        createdAt: now,
+        updatedAt: now,
+        days: this.buildLocalDays(
+          state,
+          dto.days ?? [],
+          state.counters.itineraryId,
+          now
+        )
+      };
+
+      state.itineraries.push(created);
+      return this.mapItinerary(created);
+    });
+  }
+
+  private async updateLocal(
+    id: number,
+    dto: UpdateItineraryDto
+  ): Promise<unknown> {
+    return this.localData.mutate((state) => {
+      const item = state.itineraries.find((record) => record.id === id);
+
+      if (!item) {
+        throw new NotFoundException("The requested record does not exist.");
+      }
+
+      if (dto.title !== undefined) item.title = dto.title;
+      if (dto.destination !== undefined) item.destination = dto.destination;
+      if (dto.duration !== undefined) item.duration = dto.duration;
+      if (dto.dateRange !== undefined) item.dateRange = dto.dateRange;
+      if (dto.idealFor !== undefined) item.idealFor = dto.idealFor;
+      if (dto.category !== undefined) item.category = dto.category;
+      if (dto.startDate !== undefined) {
+        item.startDate = toDateValue(dto.startDate)?.toISOString() ?? null;
+      }
+      if (dto.endDate !== undefined) {
+        item.endDate = toDateValue(dto.endDate)?.toISOString() ?? null;
+      }
+      if (dto.status !== undefined) {
+        item.status = normalizeEnumValue(dto.status) ?? item.status;
+      }
+      if (dto.bookingId !== undefined) item.bookingId = dto.bookingId ?? null;
+      if (dto.leadId !== undefined) item.leadId = dto.leadId ?? null;
+      if (dto.createdBy !== undefined) item.createdBy = dto.createdBy ?? null;
+      if (dto.days !== undefined) {
+        item.days = this.buildLocalDays(
+          state,
+          dto.days,
+          item.id,
+          new Date().toISOString()
+        );
+      }
+
+      item.updatedAt = new Date().toISOString();
+      return this.mapItinerary(item);
+    });
+  }
+
+  private async removeLocal(id: number): Promise<void> {
+    await this.localData.mutate((state) => {
+      const index = state.itineraries.findIndex((record) => record.id === id);
+
+      if (index === -1) {
+        throw new NotFoundException("The requested record does not exist.");
+      }
+
+      state.itineraries.splice(index, 1);
+    });
+  }
+
+  private buildLocalDays(
+    state: {
+      counters: {
+        itineraryDayId: number;
+        itineraryEventId: number;
+      };
+    },
+    days: CreateItineraryDayDto[],
+    itineraryId: number,
+    timestamp: string
+  ): LocalItineraryDayRecord[] {
+    return days.map((day, index) => {
+      state.counters.itineraryDayId += 1;
+      const dayId = state.counters.itineraryDayId;
+
+      return {
+        id: dayId,
+        itineraryId,
+        dayNumber: day.dayNumber ?? index + 1,
+        label: day.label,
+        sublabel: day.sublabel,
+        date: toDateValue(day.date)?.toISOString() ?? null,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        events: this.buildLocalEvents(state, day.events ?? [], dayId, timestamp)
+      };
+    });
+  }
+
+  private buildLocalEvents(
+    state: {
+      counters: {
+        itineraryEventId: number;
+      };
+    },
+    events: CreateItineraryEventDto[],
+    dayId: number,
+    timestamp: string
+  ): LocalItineraryEventRecord[] {
+    return events.map((event, eventIndex) => {
+      state.counters.itineraryEventId += 1;
+
+      return {
+        id: state.counters.itineraryEventId,
+        dayId,
+        eventType: event.eventType,
+        subtype: event.subtype ?? "",
+        name: event.name,
+        description: event.description ?? null,
+        location: event.location ?? null,
+        eventTime: event.eventTime ?? null,
+        price: event.price ?? null,
+        bookedThrough: event.bookedThrough ?? null,
+        confirmation: event.confirmation ?? null,
+        carrier: event.carrier ?? null,
+        amenities: event.amenities ?? [],
+        imageUrl: event.imageUrl ?? null,
+        sortOrder: event.sortOrder ?? eventIndex,
+        createdAt: timestamp,
+        updatedAt: timestamp
+      };
     });
   }
 
@@ -196,58 +420,14 @@ export class ItinerariesService {
     };
   }
 
-  private mapItinerary(item: {
-    id: number;
-    title: string;
-    destination: string;
-    duration: string;
-    dateRange: string;
-    idealFor: string;
-    category: string;
-    startDate: Date | null;
-    endDate: Date | null;
-    status: string;
-    bookingId: number | null;
-    leadId: number | null;
-    createdBy: number | null;
-    createdAt: Date;
-    updatedAt: Date;
-    days: Array<{
-      id: number;
-      itineraryId: number;
-      dayNumber: number;
-      label: string;
-      sublabel: string;
-      date: Date | null;
-      createdAt: Date;
-      updatedAt: Date;
-      events: Array<{
-        id: number;
-        dayId: number;
-        eventType: string;
-        subtype: string;
-        name: string;
-        description: string | null;
-        location: string | null;
-        eventTime: string | null;
-        price: string | null;
-        bookedThrough: string | null;
-        confirmation: string | null;
-        carrier: string | null;
-        amenities: unknown;
-        imageUrl: string | null;
-        sortOrder: number;
-        createdAt: Date;
-        updatedAt: Date;
-      }>;
-    }>;
-  }): Record<string, unknown> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private mapItinerary(item: any): Record<string, unknown> {
     return {
       ...item,
       status: formatEnumLabel(item.status),
-      days: item.days.map((day) => ({
+      days: item.days.map((day: any) => ({
         ...day,
-        events: day.events.map((event) => ({
+        events: day.events.map((event: any) => ({
           ...event,
           amenities: toStringArray(event.amenities)
         }))

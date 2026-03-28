@@ -3,16 +3,25 @@ import { INestApplication } from "@nestjs/common";
 import request from "supertest";
 
 import { AppModule } from "../src/app.module";
+import { loadEnv } from "../src/config/env";
+import { PrismaService } from "../src/prisma/prisma.service";
 
 describe("Health (e2e)", () => {
   let app: INestApplication;
+  const prismaServiceMock = {
+    $queryRaw: jest.fn().mockResolvedValue([{ ok: 1 }])
+  };
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule]
-    }).compile();
+    })
+      .overrideProvider(PrismaService)
+      .useValue(prismaServiceMock)
+      .compile();
 
     app = moduleRef.createNestApplication();
+    app.setGlobalPrefix(loadEnv().apiPrefix);
     await app.init();
   });
 

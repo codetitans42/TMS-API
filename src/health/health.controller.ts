@@ -7,11 +7,19 @@ export class HealthController {
 
   @Get()
   async check(): Promise<Record<string, string>> {
-    await this.prisma.$queryRaw`SELECT 1`;
+    const prismaAvailable =
+      typeof (this.prisma as PrismaService & { isAvailable?: () => boolean })
+        .isAvailable === "function"
+        ? this.prisma.isAvailable()
+        : true;
+
+    if (prismaAvailable) {
+      await this.prisma.$queryRaw`SELECT 1`;
+    }
 
     return {
       status: "ok",
-      database: "up"
+      database: prismaAvailable ? "up" : "local-fallback"
     };
   }
 }
